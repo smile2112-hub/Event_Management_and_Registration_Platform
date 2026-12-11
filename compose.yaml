@@ -1,0 +1,34 @@
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: eventplatform
+      POSTGRES_USER: eventplatform
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eventplatform-local-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventplatform -d eventplatform"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DATABASE_URL: jdbc:postgresql://database:5432/eventplatform
+      DATABASE_USERNAME: eventplatform
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-eventplatform-local-only}
+      SESSION_COOKIE_SECURE: "false"
+      H2_CONSOLE_ENABLED: "false"
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
